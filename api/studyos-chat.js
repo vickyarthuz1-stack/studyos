@@ -39,6 +39,12 @@ function packSources(documents, topics, budget = 60000) {
 }
 
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query && req.query.selftest === '1') {
+    const k = process.env.NVIDIA_NIM_API_KEY;
+    if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
+    try { const t = await callModel(k, [{ role: 'user', content: 'Respondé solo: OK' }], { maxTokens: 10 }); return res.status(200).json({ ok: true, model: process.env.NVIDIA_NIM_MODEL || 'meta/llama-3.3-70b-instruct', sample: String(t).slice(0, 40) }); }
+    catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
+  }
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Método no permitido' }); }
   try {
     const key = process.env.NVIDIA_NIM_API_KEY;
