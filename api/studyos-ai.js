@@ -55,6 +55,12 @@ async function processTopic(key, subject, topic, docs) {
 
 export default async function handler(req, res) {
   const key = process.env.NVIDIA_NIM_API_KEY;
+  if (req.method === 'GET' && req.query && req.query.selftest === 'models') {
+    const k = process.env.NVIDIA_NIM_API_KEY;
+    if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
+    try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
+    catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
+  }
   if (req.method === 'GET' && req.query && req.query.selftest === '1') {
     if (!key) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
     try { const t = await callModel(key, [{ role: 'user', content: 'Respondé solo: OK' }], 10); return res.status(200).json({ ok: true, model: MODEL(), sample: String(t).slice(0, 40) }); }
