@@ -1,9 +1,9 @@
 // StudyOS · actualización de materiales: teoría y cuestionarios por tema, fieles a las fuentes (NVIDIA NIM)
 const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
-const MODEL = () => process.env.NVIDIA_NIM_MODEL || 'google/gemma-3-12b-it';
+const MODEL = () => process.env.NVIDIA_NIM_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
 
 function flatten(m) { const sys = m.filter(x => x.role === 'system').map(x => x.content).join('\n'); const rest = m.filter(x => x.role !== 'system'); if (!sys) return rest; return [{ role: 'user', content: sys + '\n\n' + (rest[0] ? rest[0].content : '') }, ...rest.slice(1)]; }
-async function callModel(key, messages, maxTokens = 3500) {
+async function callModel(key, messages, maxTokens = 12000) {
   const r = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
