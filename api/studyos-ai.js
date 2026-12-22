@@ -64,6 +64,13 @@ export default async function handler(req, res) {
     try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
+  if (req.method === 'GET' && req.query && req.query.selftest === 'flow') {
+    const text = 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite. El desvío estándar mide la dispersión de los datos respecto de la media. La varianza es el promedio de los cuadrados de los desvíos.';
+    const fake = { c: 0, o: null, status(c) { this.c = c; return this; }, json(o) { this.o = o; return this; }, setHeader() {} };
+    await handler({ method: 'POST', body: { subject: 'Estadística', topics: [{ id: 't1', title: 'Medidas de tendencia central', notes: '', existingTheory: '' }, { id: 't2', title: 'Medidas de dispersión', notes: '', existingTheory: '' }, { id: 't3', title: 'Historia de Roma', notes: '', existingTheory: '' }], documents: [{ name: 'apunte.txt', kind: 'Apuntes', text }] } }, fake);
+    const o = fake.o || {};
+    return res.status(200).json({ status: fake.c, ok: o.ok, error: o.error, warnings: o.warnings, topics: (o.topics || []).map(t => ({ id: t.topicId, theoryChars: t.theory.length, questions: t.questions.length })) });
+  }
   if (req.method === 'GET' && req.query && req.query.selftest === 'update') {
     if (req.query.m) process.env.NVIDIA_NIM_MODEL = String(req.query.m);
     try { const doc = { name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }; const r = await processTopic(key, 'Estadística', { id: 'demo', title: 'Medidas de tendencia central', notes: '', existingTheory: '' }, [doc]); return res.status(200).json({ raw: String(globalThis.__raw || '').slice(0, 900), ok: !!r, theoryChars: r ? r.theory.length : 0, questions: r ? r.questions.length : 0, firstQuestion: r && r.questions[0] ? r.questions[0].text : null }); }
@@ -83,7 +90,8 @@ export default async function handler(req, res) {
     const queue = topics.map(t => ({ id: String(t.id), title: String(t.title || ''), notes: String(t.notes || ''), existingTheory: String(t.existingTheory || '') }));
     const results = [], errors = [];
     let i = 0;
-    const worker = async () => { while (i < queue.length) { const t = queue[i++]; try { const r = await processTopic(key, String(subject || ''), t, docs); if (r) results.push(r); } catch (e) { errors.push(`${t.title}: ${String(e.message || e)}`); } } };
+    const deadline = Date.now() + 230000;
+    const worker = async () => { while (i < queue.length) { if (Date.now() > deadline) { errors.push('Tiempo agotado: algunos temas quedaron sin procesar. Volvé a presionar Actualizar para completar el resto.'); break; } const t = queue[i++]; try { const r = await processTopic(key, String(subject || ''), t, docs); if (r) results.push(r); } catch (e) { errors.push(`${t.title}: ${String(e.message || e)}`); } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
     if (!results.length) return res.status(errors.length ? 502 : 422).json({ ok: false, error: errors.length ? 'No se pudo procesar ningún tema. ' + errors[0] : 'Las fuentes no permitieron desarrollar ningún tema con fiabilidad.' });
     return res.status(200).json({ ok: true, topics: results, warnings: errors });
