@@ -50,14 +50,15 @@ export default async function handler(req, res) {
     const k = process.env.NVIDIA_NIM_API_KEY, id = String(req.query.m || '');
     const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
     try {
-      const r = await fetch(ENDPOINT, { method: 'POST', signal: ac.signal, headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: id, messages: [{ role: 'user', content: 'Respondé solo con la palabra: OK' }], max_tokens: 20, temperature: 0 }) });
+      const r = await fetch(ENDPOINT, { method: 'POST', signal: ac.signal, headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: id, messages: [{ role: 'user', content: 'Respondé solo con la palabra: OK' }], max_tokens: Number(req.query.t) || 20, temperature: 0 }) });
       const txt = await r.text(); let sample = '';
-      try { sample = String(JSON.parse(txt)?.choices?.[0]?.message?.content || '').slice(0, 40); } catch { sample = txt.slice(0, 120); }
-      return res.status(200).json({ id, status: r.status, ms: Date.now() - t0, sample });
+      let rc = ''; try { const m = JSON.parse(txt)?.choices?.[0]?.message; sample = String(m?.content || '').slice(0, 80); rc = String(m?.reasoning_content || m?.reasoning || '').slice(0, 80); } catch { sample = txt.slice(0, 120); }
+      return res.status(200).json({ id, status: r.status, ms: Date.now() - t0, sample, reasoningStart: rc });
     } catch (e) { return res.status(200).json({ id, status: 0, ms: Date.now() - t0, error: String(e.name === 'AbortError' ? 'timeout 20s' : e.message || e) }); }
     finally { clearTimeout(to); }
   }
   if (req.method === 'GET' && req.query && req.query.selftest === 'flow') {
+    if (req.query.m) process.env.NVIDIA_NIM_MODEL = String(req.query.m);
     const docs = [{ name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }];
     const outs = {};
     for (const mode of ['chat', 'quiz', 'chat-fuera']) {
