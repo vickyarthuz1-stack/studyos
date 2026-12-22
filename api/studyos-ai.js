@@ -1,12 +1,13 @@
 // StudyOS · actualización de materiales: teoría y cuestionarios por tema, fieles a las fuentes (NVIDIA NIM)
 const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
-const MODEL = () => process.env.NVIDIA_NIM_MODEL || 'meta/llama-3.3-70b-instruct';
+const MODEL = () => process.env.NVIDIA_NIM_MODEL || 'google/gemma-3-12b-it';
 
+function flatten(m) { const sys = m.filter(x => x.role === 'system').map(x => x.content).join('\n'); const rest = m.filter(x => x.role !== 'system'); if (!sys) return rest; return [{ role: 'user', content: sys + '\n\n' + (rest[0] ? rest[0].content : '') }, ...rest.slice(1)]; }
 async function callModel(key, messages, maxTokens = 3500) {
   const r = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ model: MODEL(), messages, temperature: 0.2, top_p: 0.9, max_tokens: maxTokens, stream: false }),
+    body: JSON.stringify({ model: MODEL(), messages: flatten(messages), temperature: 0.2, top_p: 0.9, max_tokens: maxTokens, stream: false }),
   });
   const raw = await r.text();
   if (!r.ok) throw new Error(`El modelo respondió HTTP ${r.status}: ${raw.slice(0, 300)}`);
@@ -59,6 +60,10 @@ export default async function handler(req, res) {
     const k = process.env.NVIDIA_NIM_API_KEY;
     if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
     try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
+    catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
+  }
+  if (req.method === 'GET' && req.query && req.query.selftest === 'update') {
+    try { const doc = { name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }; const r = await processTopic(key, 'Estadística', { id: 'demo', title: 'Medidas de tendencia central', notes: '', existingTheory: '' }, [doc]); return res.status(200).json({ ok: !!r, theoryChars: r ? r.theory.length : 0, questions: r ? r.questions.length : 0, firstQuestion: r && r.questions[0] ? r.questions[0].text : null }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
   if (req.method === 'GET' && req.query && req.query.selftest === '1') {

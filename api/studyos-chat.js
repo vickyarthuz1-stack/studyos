@@ -1,12 +1,13 @@
 // StudyOS · asistente de IA y generación de cuestionarios (NVIDIA NIM, API compatible con OpenAI)
 const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
+function flatten(m) { const sys = m.filter(x => x.role === 'system').map(x => x.content).join('\n'); const rest = m.filter(x => x.role !== 'system'); if (!sys) return rest; return [{ role: 'user', content: sys + '\n\n' + (rest[0] ? rest[0].content : '') }, ...rest.slice(1)]; }
 async function callModel(key, messages, { json = false, maxTokens = 3500 } = {}) {
-  const model = process.env.NVIDIA_NIM_MODEL || 'meta/llama-3.3-70b-instruct';
+  const model = process.env.NVIDIA_NIM_MODEL || 'google/gemma-3-12b-it';
   const r = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ model, messages, temperature: 0.2, top_p: 0.9, max_tokens: maxTokens, stream: false }),
+    body: JSON.stringify({ model, messages: flatten(messages), temperature: 0.2, top_p: 0.9, max_tokens: maxTokens, stream: false }),
   });
   const raw = await r.text();
   if (!r.ok) throw new Error(`El modelo respondió HTTP ${r.status}: ${raw.slice(0, 300)}`);
@@ -45,10 +46,21 @@ export default async function handler(req, res) {
     try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
+  if (req.method === 'GET' && req.query && req.query.selftest === 'flow') {
+    const docs = [{ name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }];
+    const outs = {};
+    for (const mode of ['chat', 'quiz', 'chat-fuera']) {
+      const fake = { c: 0, o: null, status(c) { this.c = c; return this; }, json(o) { this.o = o; return this; }, setHeader() {} };
+      await handler({ method: 'POST', body: { mode: mode === 'quiz' ? 'quiz' : 'chat', subject: 'Estadística', question: mode === 'chat-fuera' ? '¿Quién ganó el mundial de 1950?' : '¿Qué es la media aritmética y cuándo conviene usar la mediana?', topicTitle: 'Medidas de tendencia central', count: 4, documents: docs, topics: [] } }, fake);
+      const o = fake.o || {};
+      outs[mode] = { status: fake.c, ok: o.ok, answer: o.answer ? String(o.answer).slice(0, 500) : undefined, questions: o.questions ? o.questions.length : undefined, sample: o.questions && o.questions[0] ? o.questions[0] : undefined, error: o.error };
+    }
+    return res.status(200).json(outs);
+  }
   if (req.method === 'GET' && req.query && req.query.selftest === '1') {
     const k = process.env.NVIDIA_NIM_API_KEY;
     if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
-    try { const t = await callModel(k, [{ role: 'user', content: 'Respondé solo: OK' }], { maxTokens: 10 }); return res.status(200).json({ ok: true, model: process.env.NVIDIA_NIM_MODEL || 'meta/llama-3.3-70b-instruct', sample: String(t).slice(0, 40) }); }
+    try { const t = await callModel(k, [{ role: 'user', content: 'Respondé solo: OK' }], { maxTokens: 10 }); return res.status(200).json({ ok: true, model: process.env.NVIDIA_NIM_MODEL || 'google/gemma-3-12b-it', sample: String(t).slice(0, 40) }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Método no permitido' }); }
