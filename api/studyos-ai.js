@@ -46,7 +46,9 @@ async function processTopic(key, subject, topic, docs) {
   if (!sources) return null;
   const sys = 'Actuás como asistente académico. Trabajá EXCLUSIVAMENTE con los documentos provistos. No inventes datos, autores, definiciones, citas ni explicaciones. Si la fuente no permite desarrollar el tema, devolvé theory vacío y questions vacío. No mezcles documentos de otros temas sin evidencia. Conservá terminología y enfoque de las fuentes. Respondé SOLO con JSON válido.';
   const usr = `Materia: ${subject}\nTema: ${topic.title}\n${topic.notes ? 'Notas: ' + topic.notes + '\n' : ''}${topic.existingTheory ? 'Teoría existente (mejorala solo si las fuentes aportan más):\n' + String(topic.existingTheory).slice(0, 4000) + '\n' : ''}\nFUENTES:\n${sources}\n\nGenerá teoría suficiente para estudiar el tema y hasta 8 preguntas de opción múltiple (4 opciones A-D, una correcta, explicación basada en la fuente). Formato exacto: {"theory":"...","questions":[{"text":"","options":{"A":"","B":"","C":"","D":""},"correct":"A","explanation":""}]}`;
-  const parsed = extractJson(await callModel(key, [{ role: 'system', content: sys }, { role: 'user', content: usr }]));
+  const rawOut = await callModel(key, [{ role: 'system', content: sys }, { role: 'user', content: usr }]);
+  globalThis.__raw = rawOut;
+  const parsed = extractJson(rawOut);
   const questions = (parsed.questions || []).filter(q => q && q.text && q.options && ['A', 'B', 'C', 'D'].includes(String(q.correct).toUpperCase()))
     .map(q => ({ text: String(q.text), options: { A: String(q.options.A || ''), B: String(q.options.B || ''), C: String(q.options.C || ''), D: String(q.options.D || '') }, correct: String(q.correct).toUpperCase(), explanation: String(q.explanation || '') }));
   const theory = String(parsed.theory || '').trim();
@@ -64,7 +66,7 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET' && req.query && req.query.selftest === 'update') {
     if (req.query.m) process.env.NVIDIA_NIM_MODEL = String(req.query.m);
-    try { const doc = { name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }; const r = await processTopic(key, 'Estadística', { id: 'demo', title: 'Medidas de tendencia central', notes: '', existingTheory: '' }, [doc]); return res.status(200).json({ ok: !!r, theoryChars: r ? r.theory.length : 0, questions: r ? r.questions.length : 0, firstQuestion: r && r.questions[0] ? r.questions[0].text : null }); }
+    try { const doc = { name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }; const r = await processTopic(key, 'Estadística', { id: 'demo', title: 'Medidas de tendencia central', notes: '', existingTheory: '' }, [doc]); return res.status(200).json({ raw: String(globalThis.__raw || '').slice(0, 900), ok: !!r, theoryChars: r ? r.theory.length : 0, questions: r ? r.questions.length : 0, firstQuestion: r && r.questions[0] ? r.questions[0].text : null }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
   if (req.method === 'GET' && req.query && req.query.selftest === '1') {
