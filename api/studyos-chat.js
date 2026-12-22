@@ -46,6 +46,20 @@ export default async function handler(req, res) {
     try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
     catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
   }
+  if (req.method === 'GET' && req.query && req.query.selftest === 'probe') {
+    const k = process.env.NVIDIA_NIM_API_KEY;
+    const ids = ['nvidia/nemotron-3.5-lightning-30b-a3b', 'qwen/qwen4-35b-a3b', 'z-ai/glm-5.3-flash', 'google/gemma-3-4b-it', 'nvidia/nemotron-3.5-bolt-e4b', 'nvidia/nemotron-3-ultra-550b-a55b', 'nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'nvidia/nemotron-3.5-decision-8b'];
+    const out = await Promise.all(ids.map(async id => {
+      const t0 = Date.now();
+      try {
+        const r = await fetch(ENDPOINT, { method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: id, messages: [{ role: 'user', content: 'Respondé solo con la palabra: OK' }], max_tokens: 20, temperature: 0 }) });
+        const txt = await r.text(); let sample = '';
+        try { sample = String(JSON.parse(txt)?.choices?.[0]?.message?.content || '').slice(0, 40); } catch { sample = txt.slice(0, 80); }
+        return { id, status: r.status, ms: Date.now() - t0, sample };
+      } catch (e) { return { id, status: 0, error: String(e.message || e) }; }
+    }));
+    return res.status(200).json(out);
+  }
   if (req.method === 'GET' && req.query && req.query.selftest === 'flow') {
     const docs = [{ name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }];
     const outs = {};
