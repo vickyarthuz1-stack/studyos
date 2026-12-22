@@ -40,41 +40,6 @@ function packSources(documents, topics, budget = 60000) {
 }
 
 export default async function handler(req, res) {
-  if (req.method === 'GET' && req.query && req.query.selftest === 'models') {
-    const k = process.env.NVIDIA_NIM_API_KEY;
-    if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
-    try { const r = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { Authorization: `Bearer ${k}` } }); const j = await r.json(); return res.status(200).json({ ok: r.ok, ids: (j.data || []).map(m => m.id).filter(id => /instruct|nemotron|llama|glm|qwen|mistral|deepseek|gemma/i.test(id)) }); }
-    catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
-  }
-  if (req.method === 'GET' && req.query && req.query.selftest === 'probe') {
-    const k = process.env.NVIDIA_NIM_API_KEY, id = String(req.query.m || '');
-    const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
-    try {
-      const r = await fetch(ENDPOINT, { method: 'POST', signal: ac.signal, headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: id, messages: [{ role: 'user', content: 'Respondé solo con la palabra: OK' }], max_tokens: Number(req.query.t) || 20, temperature: 0 }) });
-      const txt = await r.text(); let sample = '';
-      let rc = ''; try { const m = JSON.parse(txt)?.choices?.[0]?.message; sample = String(m?.content || '').slice(0, 80); rc = String(m?.reasoning_content || m?.reasoning || '').slice(0, 80); } catch { sample = txt.slice(0, 120); }
-      return res.status(200).json({ id, status: r.status, ms: Date.now() - t0, sample, reasoningStart: rc });
-    } catch (e) { return res.status(200).json({ id, status: 0, ms: Date.now() - t0, error: String(e.name === 'AbortError' ? 'timeout 20s' : e.message || e) }); }
-    finally { clearTimeout(to); }
-  }
-  if (req.method === 'GET' && req.query && req.query.selftest === 'flow') {
-    if (req.query.m) process.env.NVIDIA_NIM_MODEL = String(req.query.m);
-    const docs = [{ name: 'apunte.txt', kind: 'Apuntes', text: 'La media aritmética se calcula sumando todos los valores y dividiendo por la cantidad de valores. Es sensible a los valores extremos. La mediana es el valor central de los datos ordenados y no se ve afectada por valores extremos. La moda es el valor que más se repite en un conjunto de datos.' }];
-    const outs = {};
-    for (const mode of ['chat', 'quiz', 'chat-fuera']) {
-      const fake = { c: 0, o: null, status(c) { this.c = c; return this; }, json(o) { this.o = o; return this; }, setHeader() {} };
-      await handler({ method: 'POST', body: { mode: mode === 'quiz' ? 'quiz' : 'chat', subject: 'Estadística', question: mode === 'chat-fuera' ? '¿Quién ganó el mundial de 1950?' : '¿Qué es la media aritmética y cuándo conviene usar la mediana?', topicTitle: 'Medidas de tendencia central', count: 4, documents: docs, topics: [] } }, fake);
-      const o = fake.o || {};
-      outs[mode] = { status: fake.c, ok: o.ok, answer: o.answer ? String(o.answer).slice(0, 500) : undefined, questions: o.questions ? o.questions.length : undefined, sample: o.questions && o.questions[0] ? o.questions[0] : undefined, error: o.error };
-    }
-    return res.status(200).json(outs);
-  }
-  if (req.method === 'GET' && req.query && req.query.selftest === '1') {
-    const k = process.env.NVIDIA_NIM_API_KEY;
-    if (!k) return res.status(500).json({ ok: false, error: 'Falta NVIDIA_NIM_API_KEY' });
-    try { const t = await callModel(k, [{ role: 'user', content: 'Respondé solo: OK' }], { maxTokens: 10 }); return res.status(200).json({ ok: true, model: process.env.NVIDIA_NIM_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b', sample: String(t).slice(0, 40) }); }
-    catch (e) { return res.status(502).json({ ok: false, error: String(e.message || e) }); }
-  }
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Método no permitido' }); }
   try {
     const key = process.env.NVIDIA_NIM_API_KEY;
