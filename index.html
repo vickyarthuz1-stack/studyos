@@ -69,11 +69,11 @@ body{background:var(--bg)}
 <body><div class="app">
 <aside class="side"><div class="brand">Study<span>OS</span> <small style="font:500 10px 'DM Sans';color:var(--muted)">BETA</small></div><nav class="nav" id="nav">
 <div class="nav-label">GENERAL</div>
-<button class="active" data-tab="home"><span class="ico">⌂</span>Inicio</button><button data-tab="subjects"><span class="ico">▤</span>Materias</button><button data-tab="career"><span class="ico">◈</span>Avance de carrera</button><button data-tab="plan"><span class="ico">▦</span>Plan semanal</button><button data-tab="cycles"><span class="ico">⟳</span>Ciclos de estudio</button><button data-tab="stats"><span class="ico">▥</span>Estadísticas</button><button data-tab="calendar"><span class="ico">▣</span>Calendario</button>
+<button class="active" data-tab="home"><span class="ico">⌂</span>Inicio</button><button data-tab="subjects"><span class="ico">▤</span>Materias</button><button data-tab="exams"><span class="ico">✎</span>Exámenes</button><button data-tab="career"><span class="ico">◈</span>Avance de carrera</button><button data-tab="plan"><span class="ico">▦</span>Plan semanal</button><button data-tab="cycles"><span class="ico">⟳</span>Ciclos de estudio</button><button data-tab="stats"><span class="ico">▥</span>Estadísticas</button><button data-tab="calendar"><span class="ico">▣</span>Calendario</button>
 <div class="nav-label nav-tools-label">HERRAMIENTAS</div>
 <button data-tab="timer"><span class="ico">◷</span>Cronómetro</button><button data-tab="time"><span class="ico">◴</span>Tiempo de estudio</button><button data-tab="errors"><span class="ico">✎</span>Equivocaciones</button><button data-tab="quizzes"><span class="ico">✦</span>Quizz / Preguntómetro</button><button data-tab="settings"><span class="ico">⚙</span>Configuración</button></nav><div class="side-foot">Tus datos se guardan en este navegador. Exportá una copia de seguridad periódicamente.</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow" id="dateLabel">TU ESPACIO DE ESTUDIO</div><h1 id="pageTitle">Panel general</h1></div><div class="top-actions"><button class="btn" onclick="exportData()">↓ Exportar</button><button class="btn" onclick="document.getElementById('importFile').click()">↑ Importar</button><input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)"><button class="btn primary" onclick="openQuick()">＋ Nuevo</button></div></header>
-<section class="content active" id="home"></section><section class="content" id="subjects"></section><section class="content" id="career"></section><section class="content" id="plan"></section><section class="content" id="cycles"></section><section class="content" id="timer"></section><section class="content" id="time"></section><section class="content" id="errors"></section><section class="content" id="quizzes"></section><section class="content" id="stats"></section><section class="content" id="calendar"></section><section class="content" id="settings"></section>
+<section class="content active" id="home"></section><section class="content" id="subjects"></section><section class="content" id="exams"></section><section class="content" id="career"></section><section class="content" id="plan"></section><section class="content" id="cycles"></section><section class="content" id="timer"></section><section class="content" id="time"></section><section class="content" id="errors"></section><section class="content" id="quizzes"></section><section class="content" id="stats"></section><section class="content" id="calendar"></section><section class="content" id="settings"></section>
 </main></div>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h2 id="modalTitle">Nuevo registro</h2><button class="close" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -161,7 +161,7 @@ function selectField(label,name,options,value=''){return `<div class="field"><la
 function subjectOptions(){return [['','Elegir materia'],...db.subjects.map(s=>[s.id,s.name])]}
 function topicOptions(sid=''){return [['','Sin tema específico'],...db.topics.filter(t=>!sid||t.subjectId===sid).map(t=>[t.id,t.title])]}
 function formButtons(label='Guardar'){return `<div class="toolbar" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" type="submit">${label}</button></div>`}
-function addSubject(id){let s=id?subj(id):null;openModal(s?'Editar materia':'Nueva materia',`<form onsubmit="saveSubject(event,'${id||''}')"><div class="formgrid">${field('Nombre','name','text',s?.name||'','required')}${field('Color','color','color',s?.color||'#8174e8')}${field('Docente','teacher','text',s?.teacher||'')}${field('Semestre / año','semester','text',s?.semester||'')}${field('Créditos','credits','number',s?.credits||'')}${field('Nota objetivo','target','number',s?.target||'')}${selectField('Estado','status',[['Cursando','Cursando'],['Aprobada','Aprobada'],['Recursando','Recursando']],s?.status||'Cursando')}<div class="field full"><label>Notas</label><textarea name="notes">${esc(s?.notes||'')}</textarea></div></div>${formButtons()}</form>`)}
+function addSubject(id){let s=id?subj(id):null;openModal(s?'Editar materia':'Nueva materia',`<form onsubmit="saveSubject(event,'${id||''}')"><div class="formgrid">${field('Nombre','name','text',s?.name||'','required')}${field('Color','color','color',s?.color||'#8174e8')}${field('Docente','teacher','text',s?.teacher||'')}${field('Semestre / año','semester','text',s?.semester||'')}${field('Créditos','credits','number',s?.credits||'')}${field('Nota objetivo','target','number',s?.target||'')}${selectField('Estado','status',[['Cursando','Cursando'],['Aprobada','Aprobada'],['Exonerada','Exonerada'],['Recursando','Recursando']],s?.status||'Cursando')}<div class="field full"><label>Notas</label><textarea name="notes">${esc(s?.notes||'')}</textarea></div></div>${formButtons()}</form>`)}
 function saveSubject(e,id){e.preventDefault();let f=Object.fromEntries(new FormData(e.target));if(id)Object.assign(subj(id),f);else db.subjects.push({id:uid(),...f});closeModal();save()}
 function addTopic(subjectId='',id=''){let t=id?topic(id):null;openModal(t?'Editar tema':'Nuevo tema',`<form onsubmit="saveTopic(event,'${id}')"><div class="formgrid">${selectField('Materia','subjectId',subjectOptions(),t?.subjectId||subjectId)}${field('Nombre del tema','title','text',t?.title||'','required')}${selectField('Importancia','importance',[['Alta','Alta'],['Media','Media'],['Baja','Baja']],t?.importance||'Media')}${selectField('Estado','status',[['Pendiente','Pendiente'],['Iniciado','Iniciado'],['Revisar','Revisar'],['Finalizado','Finalizado']],t?.status||'Pendiente')}${selectField('Tipo de estudio','type',db.profile.studyTypes.map(x=>[x,x]),t?.type||db.profile.studyTypes[0])}<div class="field full"><label>Notas</label><textarea name="notes">${esc(t?.notes||'')}</textarea></div></div>${formButtons()}</form>`)}
 function saveTopic(e,id){e.preventDefault();let f=Object.fromEntries(new FormData(e.target));if(!f.subjectId)return alert('Elegí una materia.');if(id)Object.assign(topic(id),f);else db.topics.push({id:uid(),...f});closeModal();save()}
@@ -181,14 +181,14 @@ let homeMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),homeSel
 function renderHomeCalendar(){
  let y=homeMonth.getFullYear(),m=homeMonth.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
  let cells=Array(offset).fill(null).concat(Array.from({length:n},(_,i)=>i+1));
- return `<div class="mini-cal-head"><button class="cal-arrow" onclick="homeMonth.setMonth(homeMonth.getMonth()-1);renderHome()">‹</button><b>${homeMonth.toLocaleDateString('es-UY',{month:'long',year:'numeric'})}</b><button class="cal-arrow" onclick="homeMonth.setMonth(homeMonth.getMonth()+1);renderHome()">›</button></div><div class="mini-cal-grid">${['L','M','M','J','V','S','D'].map(x=>`<span class="cal-weekday">${x}</span>`).join('')}${cells.map(d=>{if(!d)return '<span></span>';let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,hasEvent=db.events.some(e=>e.date===date)||db.plans.some(p=>p.day===date);return `<button class="cal-date ${date===today()?'is-today':''} ${date===homeSelected?'is-selected':''}" onclick="homeSelected='${date}';renderHome()">${d}${hasEvent?'<i></i>':''}</button>`}).join('')}</div>`;
+ return `<div class="mini-cal-head"><button class="cal-arrow" onclick="homeMonth.setMonth(homeMonth.getMonth()-1);renderHome()">‹</button><b>${homeMonth.toLocaleDateString('es-UY',{month:'long',year:'numeric'})}</b><button class="cal-arrow" onclick="homeMonth.setMonth(homeMonth.getMonth()+1);renderHome()">›</button></div><div class="mini-cal-grid">${['L','M','M','J','V','S','D'].map(x=>`<span class="cal-weekday">${x}</span>`).join('')}${cells.map(d=>{if(!d)return '<span></span>';let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,hasEvent=db.events.some(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===date)||db.exams.some(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===date)||db.plans.some(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===date);return `<button class="cal-date ${date===today()?'is-today':''} ${date===homeSelected?'is-selected':''}" onclick="homeSelected='${date}';renderHome()">${d}${hasEvent?'<i></i>':''}</button>`}).join('')}</div>`;
 }
 function renderHome(){
- let now=today(),week=weekStart(now),todayM=db.sessions.filter(s=>s.date===now).reduce((a,s)=>a+s.minutes,0),weekM=db.sessions.filter(s=>s.date>=week&&s.date<=addDays(week,6)).reduce((a,s)=>a+s.minutes,0),qs=db.sessions.reduce((a,s)=>a+s.questions,0),ms=db.sessions.reduce((a,s)=>a+s.mistakes,0),next=db.events.filter(e=>e.date>=now&&e.status!=='Realizado').sort((a,b)=>a.date.localeCompare(b.date)),plans=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===now),done=db.topics.filter(t=>!isArchivedSubject(subj(t.subjectId))&&t.status==='Finalizado').length;
- let selectedPlans=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===homeSelected),selectedEvents=db.events.filter(e=>e.date===homeSelected),pendingTopics=db.topics.filter(t=>!isArchivedSubject(subj(t.subjectId))&&t.status!=='Finalizado').sort((a,b)=>({Alta:0,Media:1,Baja:2}[a.importance]??1)-({Alta:0,Media:1,Baja:2}[b.importance]??1)).slice(0,3);
+ let now=today(),week=weekStart(now),activeTopics=db.topics.filter(t=>!isArchivedSubject(subj(t.subjectId))),activeSessions=db.sessions.filter(s=>!s.subjectId||!isArchivedSubject(subj(s.subjectId))),todayM=activeSessions.filter(s=>s.date===now).reduce((a,s)=>a+s.minutes,0),weekM=activeSessions.filter(s=>s.date>=week&&s.date<=addDays(week,6)).reduce((a,s)=>a+s.minutes,0),qs=activeSessions.reduce((a,s)=>a+s.questions,0),ms=activeSessions.reduce((a,s)=>a+s.mistakes,0),next=db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date>=now&&e.status!=='Realizado').sort((a,b)=>a.date.localeCompare(b.date)),plans=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===now),done=activeTopics.filter(t=>t.status==='Finalizado').length;
+ let selectedPlans=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===homeSelected),selectedEvents=db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===homeSelected),pendingTopics=activeTopics.filter(t=>t.status!=='Finalizado').sort((a,b)=>({Alta:0,Media:1,Baja:2}[a.importance]??1)-({Alta:0,Media:1,Baja:2}[b.importance]??1)).slice(0,3);
  $('#home').innerHTML=`<div class="home-layout"><div class="home-main">
  <div class="welcome-strip"><div><div class="welcome-kicker">TU ESPACIO DE ESTUDIO</div><h2>¡Hola${db.profile.name?' '+esc(db.profile.name):''}!</h2><p>${new Date().toLocaleDateString('es-UY',{weekday:'long',day:'numeric',month:'long'})} · Un paso a la vez.</p></div><div class="welcome-mark">✦</div></div>
- <div class="grid stats"><div class="card stat-lilac"><div class="stat-label">Horas hoy</div><div class="stat-value">${hm(todayM)}</div><div class="stat-note">Tiempo registrado</div></div><div class="card stat-pink"><div class="stat-label">Esta semana</div><div class="stat-value">${hm(weekM)}</div><div class="stat-note">Tiempo estudiado</div></div><div class="card stat-peach"><div class="stat-label">Tiempo total</div><div class="stat-value">${hm(totalMinutes())}</div><div class="stat-note">Todas tus sesiones</div></div><div class="card stat-blue"><div class="stat-label">Temas finalizados</div><div class="stat-value">${done}/${db.topics.length}</div><div class="stat-note">${pct(done,db.topics.length)}% de progreso</div></div></div>
+ <div class="grid stats"><div class="card stat-lilac"><div class="stat-label">Horas hoy</div><div class="stat-value">${hm(todayM)}</div><div class="stat-note">Tiempo registrado</div></div><div class="card stat-pink"><div class="stat-label">Esta semana</div><div class="stat-value">${hm(weekM)}</div><div class="stat-note">Tiempo estudiado</div></div><div class="card stat-peach"><div class="stat-label">Tiempo total</div><div class="stat-value">${hm(activeSessions.reduce((a,s)=>a+s.minutes,0))}</div><div class="stat-note">Materias activas</div></div><div class="card stat-blue"><div class="stat-label">Temas finalizados</div><div class="stat-value">${done}/${activeTopics.length}</div><div class="stat-note">${pct(done,activeTopics.length)}% de progreso</div></div></div>
  <div class="grid two"><div class="card"><div class="section-head" style="margin:0 0 12px"><h2>Horas de estudio</h2><span class="soft-tag">${db.profile.weeklyGoal} h / semana</span></div><div class="row between smalltext"><span>Meta semanal</span><b>${hm(weekM)} de ${db.profile.weeklyGoal}:00</b></div><div class="progress pastel-progress" style="margin:9px 0 13px"><i style="width:${Math.min(100,weekM/(db.profile.weeklyGoal*60||1)*100)}%"></i></div><div class="week-bars">${['L','M','X','J','V','S','D'].map((d,i)=>{let date=addDays(week,i),v=db.sessions.filter(s=>s.date===date).reduce((a,s)=>a+s.minutes,0);return `<div><div class="week-bar"><i style="height:${Math.min(100,v/240*100)}%"></i></div><small>${d}</small></div>`}).join('')}</div></div>
  <div class="card"><h2>Cuestiones de práctica</h2><div class="practice-numbers"><div><strong>${qs}</strong><span>Respondidas</span></div><div><strong>${ms}</strong><span>Errores</span></div><div><strong>${qs?100-pct(ms,qs):0}%</strong><span>Aciertos</span></div></div><div class="smalltext" style="margin-top:12px">${qs?'Seguimiento de tus respuestas registradas.':'Cuando registres sesiones con preguntas, vas a ver tu rendimiento acá.'}</div></div></div>
  <div class="grid two" style="margin-top:14px"><div class="card"><div class="section-head" style="margin:0 0 10px"><h2>Bloques de hoy</h2><button class="btn small" onclick="addPlan('${now}')">＋ Agregar</button></div>${plans.length?plans.map(p=>`<div class="item row between"><div><b>${esc(p.title)}</b><div class="smalltext">${esc(subjectName(p.subjectId))} · ${esc(p.type||'')}</div></div><span class="soft-tag">${p.hours||0} h</span></div>`).join(''):'<div class="empty"><b>Tu día está libre por ahora</b>Cuando cargues materias y planifiques temas, aparecerán acá.</div>'}</div>
@@ -354,7 +354,7 @@ function errorToPlan(id){let e=db.errors.find(x=>x.id===id);db.plans.push({id:ui
 function filterErrors(){let v=$('#errorFilter').value;$$('#errorRows [data-status]').forEach(x=>x.style.display=!v||x.dataset.status===v?'':'none')}
 function renderStats(){let bySub=activeSubjects().map(s=>({s,m:subjectHours(s.id)})),q=db.sessions.reduce((a,s)=>a+s.questions,0),er=db.sessions.reduce((a,s)=>a+s.mistakes,0),days=[...Array(7)].map((_,i)=>{let d=addDays(weekStart(today()),i);return {d,m:db.sessions.filter(s=>s.date===d).reduce((a,s)=>a+s.minutes,0)}});$('#stats').innerHTML=`<div class="section-head" style="margin-top:0"><div><h2>Estadísticas</h2><div class="smalltext">Una mirada a tu constancia y rendimiento.</div></div></div><div class="grid stats"><div class="card"><div class="stat-label">Horas totales</div><div class="stat-value">${(totalMinutes()/60).toFixed(1)} h</div></div><div class="card"><div class="stat-label">Promedio por sesión</div><div class="stat-value">${db.sessions.length?hm(Math.round(totalMinutes()/db.sessions.length)):'—'}</div></div><div class="card"><div class="stat-label">Porcentaje de aciertos</div><div class="stat-value">${q?100-pct(er,q)+'%':'—'}</div></div><div class="card"><div class="stat-label">Temas finalizados</div><div class="stat-value">${db.topics.filter(t=>!isArchivedSubject(subj(t.subjectId))&&t.status==='Finalizado').length}/${db.topics.length}</div></div></div><div class="grid two"><div class="card"><h3>Horas estudiadas esta semana</h3>${days.map(x=>`<div class="item"><div class="row between smalltext"><span>${fmtDate(x.d)}</span><b>${hm(x.m)}</b></div><div class="progress" style="margin-top:6px"><i style="width:${Math.min(100,x.m/240*100)}%"></i></div></div>`).join('')}</div><div class="card"><h3>Tiempo por materia</h3>${bySub.map(x=>`<div class="item"><div class="row between"><span>${esc(x.s.name)}</span><b>${hm(x.m)}</b></div><div class="progress" style="margin-top:6px"><i style="width:${totalMinutes()?x.m/totalMinutes()*100:0}%;background:${x.s.color}"></i></div></div>`).join('')||'<div class="empty">Agregá materias para ver el desglose.</div>'}</div></div><div class="card" style="margin-top:14px"><h3>Progreso por materia</h3>${bySub.map(x=>`<div class="item"><div class="row between"><b>${esc(x.s.name)}</b><span>${progressSubject(x.s.id)}%</span></div><div class="progress" style="margin:7px 0"><i style="width:${progressSubject(x.s.id)}%;background:${x.s.color}"></i></div></div>`).join('')||'<div class="empty">No hay materias cargadas.</div>'}</div>`}
 let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-function renderCalendar(){let y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,days=new Date(y,m+1,0).getDate(),cells=Array(offset).fill(null).concat(Array.from({length:days},(_,i)=>i+1));$('#calendar').innerHTML=`<div class="section-head" style="margin-top:0"><div><h2>Exámenes y calendario</h2><div class="smalltext">Fechas importantes y sesiones planificadas.</div></div><div class="toolbar"><button class="btn" onclick="calMonth.setMonth(calMonth.getMonth()-1);renderCalendar()">‹</button><b>${calMonth.toLocaleDateString('es-UY',{month:'long',year:'numeric'})}</b><button class="btn" onclick="calMonth.setMonth(calMonth.getMonth()+1);renderCalendar()">›</button><button class="btn primary" onclick="addEvent()">＋ Evento</button></div></div><div class="card"><div class="calendar">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="smalltext" style="text-align:center;padding:6px">${x}</div>`).join('')}${cells.map(d=>{if(!d)return '<div></div>';let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,ev=db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===date),pl=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===date);return `<div class="calday ${date===today()?'today':''}"><b>${d}</b>${ev.map(e=>`<span class="eventdot" title="${esc(e.title)}" style="background:${color(e.subjectId)}20;color:${color(e.subjectId)}">${esc(e.title)}</span>`).join('')}${pl.length?`<span class="eventdot">${pl.length} sesión(es) planificadas</span>`:''}</div>`}).join('')}</div></div><div class="card" style="margin-top:14px"><h3>Agenda próxima</h3>${db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="item row between"><div><b>${esc(e.title)}</b><div class="smalltext">${esc(subjectName(e.subjectId))} · ${fmtDate(e.date)} ${e.time||''}</div></div><div class="toolbar"><button class="btn small" onclick="addEvent('${e.id}')">Editar</button><button class="btn small danger" onclick="deleteItem(db.events,'${e.id}','este evento')">×</button></div></div>`).join('')||'<div class="empty">No hay eventos próximos.</div>'}</div>`}
+function renderCalendar(){let y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,days=new Date(y,m+1,0).getDate(),cells=Array(offset).fill(null).concat(Array.from({length:days},(_,i)=>i+1));$('#calendar').innerHTML=`<div class="section-head" style="margin-top:0"><div><h2>Exámenes y calendario</h2><div class="smalltext">Fechas importantes y sesiones planificadas.</div></div><div class="toolbar"><button class="btn" onclick="calMonth.setMonth(calMonth.getMonth()-1);renderCalendar()">‹</button><b>${calMonth.toLocaleDateString('es-UY',{month:'long',year:'numeric'})}</b><button class="btn" onclick="calMonth.setMonth(calMonth.getMonth()+1);renderCalendar()">›</button><button class="btn primary" onclick="addEvent()">＋ Evento</button></div></div><div class="card"><div class="calendar">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="smalltext" style="text-align:center;padding:6px">${x}</div>`).join('')}${cells.map(d=>{if(!d)return '<div></div>';let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,ev=[...db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===date),...db.exams.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date===date)],pl=db.plans.filter(p=>!isArchivedSubject(subj(p.subjectId))&&p.day===date);return `<div class="calday ${date===today()?'today':''}"><b>${d}</b>${ev.map(e=>`<span class="eventdot" title="${esc(e.title)}" style="background:${color(e.subjectId)}20;color:${color(e.subjectId)}">${esc(e.title)}</span>`).join('')}${pl.length?`<span class="eventdot">${pl.length} sesión(es) planificadas</span>`:''}</div>`}).join('')}</div></div><div class="card" style="margin-top:14px"><h3>Agenda próxima</h3>${db.events.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="item row between"><div><b>${esc(e.title)}</b><div class="smalltext">${esc(subjectName(e.subjectId))} · ${fmtDate(e.date)} ${e.time||''}</div></div><div class="toolbar"><button class="btn small" onclick="addEvent('${e.id}')">Editar</button><button class="btn small danger" onclick="deleteItem(db.events,'${e.id}','este evento')">×</button></div></div>`).join('')||'<div class="empty">No hay eventos próximos.</div>'}</div>`}
 function renderSettings(){$('#settings').innerHTML=`<div class="section-head" style="margin-top:0"><div><h2>Configuración</h2><div class="smalltext">Adaptá StudyOS a tu forma de estudiar.</div></div></div><div class="grid two"><div class="card"><h3>Perfil y objetivos</h3><div class="field"><label>Nombre</label><input value="${esc(db.profile.name)}" onchange="db.profile.name=this.value;save()"></div><div class="field"><label>Semestre</label><input value="${esc(db.profile.semester)}" onchange="db.profile.semester=this.value;save()"></div><div class="formgrid"><div class="field"><label>Meta diaria (horas)</label><input type="number" min="0" step=".5" value="${db.profile.dailyGoal}" onchange="db.profile.dailyGoal=+this.value;save()"></div><div class="field"><label>Meta semanal (horas)</label><input type="number" min="0" step=".5" value="${db.profile.weeklyGoal}" onchange="db.profile.weeklyGoal=+this.value;save()"></div></div><div class="field"><label>Apariencia</label><select onchange="db.profile.theme=this.value;applyTheme();save()"><option value="light" ${db.profile.theme==='light'?'selected':''}>Claro</option><option value="dark" ${db.profile.theme==='dark'?'selected':''}>Oscuro</option></select></div></div><div class="card"><h3>Pomodoro</h3><div class="formgrid">${[['pomodoro','Estudio (minutos)'],['shortBreak','Descanso corto (minutos)'],['longBreak','Descanso largo (minutos)']].map(([k,l])=>`<div class="field"><label>${l}</label><input type="number" min="1" value="${db.profile[k]||({pomodoro:25,shortBreak:5,longBreak:15}[k])}" onchange="db.profile.${k}=+this.value;save()"></div>`).join('')}</div><h3 style="margin-top:15px">Tipos de estudio</h3><p class="smalltext">${db.profile.studyTypes.map(esc).join(' · ')}</p><button class="btn small" onclick="addCustom('studyTypes','tipo de estudio')">＋ Agregar tipo</button><h3 style="margin-top:15px">Tipos de error</h3><p class="smalltext">${db.profile.errorTypes.map(esc).join(' · ')}</p><button class="btn small" onclick="addCustom('errorTypes','tipo de error')">＋ Agregar tipo</button></div></div><div class="card" style="margin-top:14px"><h3>Datos y copias de seguridad</h3><p class="smalltext">Toda tu información se almacena localmente en este navegador. Si borrás sus datos, cambiás de navegador o de computadora, podés perderla. Exportá copias JSON periódicamente.</p><div class="toolbar"><button class="btn primary" onclick="exportData()">↓ Exportar todos los datos</button><button class="btn" onclick="document.getElementById('importFile').click()">↑ Importar JSON</button><button class="btn" onclick="loadExamples()">Cargar datos de ejemplo</button><button class="btn danger" onclick="clearExamples()">Borrar datos de ejemplo</button><button class="btn danger" onclick="resetAll()">Restablecer todo</button></div></div>`}
 function addCustom(key,label){let v=prompt('Nuevo '+label+':');if(v?.trim()){db.profile[key].push(v.trim());save()}}
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`studyos-respaldo-${today()}.json`;a.click();URL.revokeObjectURL(a.href)}
@@ -609,5 +609,150 @@ window.studyosGenerateQuizPrompt=function(){const sel=document.getElementById('s
 const studyosBaseRenderAssistant=window.renderAssistant;
 window.renderAssistant=function(){studyosBaseRenderAssistant();const root=document.getElementById('assistant');if(!root)return;const n=root.querySelector('.notice');if(n)n.textContent='El asistente responde con IA usando únicamente el texto de tus materiales y distingue lo que sale de tus documentos de la información complementaria. Si el material no alcanza, lo indica.';const sid=studyosAssistantSubject;const ts=db.topics.filter(t=>t.subjectId===sid);root.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:12px"><b>Generar cuestionario por tema</b><p class="smalltext">Crea preguntas de opción múltiple a partir de las fuentes del tema elegido. No duplica preguntas existentes.</p><div class="toolbar"><select id="studyosQuizTopic">${ts.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select><button class="btn primary" id="studyosQuizBtn" onclick="studyosGenerateQuizPrompt()">Generar cuestionario</button><button class="btn" onclick="studyosAskInChatGPT()">Consultar en ChatGPT</button></div></div>`);};
 try{renderAll();}catch(err){console.error('StudyOS 2.1.1:',err);}
+</script>
+
+<script>
+/* StudyOS · Gestión independiente de exámenes y cierre académico coherente */
+db.exams ??= [];
+window.isArchivedSubject = function(subject){
+  const status=String(subject?.status||'').trim().toLocaleLowerCase('es');
+  return ['pausada','archivada','exonerada','exonerado','aprobada','aprobado','finalizada','finalizado'].includes(status);
+};
+window.activeSubjects = function(){ return db.subjects.filter(s=>!isArchivedSubject(s)); };
+
+const studyosBaseUpdateCareerRecord = window.updateCareerRecord;
+function studyosCareerList(group){
+  const p=db.careerPlan;
+  return group==='profileMandatory'?p?.profileGroups?.[0]?.subjects:
+    group==='profileOptional'?p?.profileGroups?.[1]?.subjects:
+    p?.semesters?.find(x=>x.semester===Number(group))?.subjects;
+}
+function studyosNormalizeSubjectName(value){
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es');
+}
+function studyosNormalizeSafe(value){return studyosNormalizeSubjectName(value);}
+window.updateCareerRecord = function(group,index,field,value){
+  if(typeof studyosBaseUpdateCareerRecord==='function') studyosBaseUpdateCareerRecord(group,index,field,value);
+  if(field!=='resolution') return;
+  const record=studyoSecurCareerList(group)?.[index];
+  if(!record?.name) return;
+  const target=studyoSecurNormalize(record.name);
+  const matches=db.subjects.filter(s=>studyoSecurNormalize(s.name)===target);
+  const nextStatus=value==='Exonerado'?'Exonerada':
+    value==='Examen salvado'?'Aprobada':
+    value==='Reprobado'?'Recursando':
+    value==='En proceso'?'Cursando':
+    value==='Sin comenzar'?'Cursando':null;
+  if(nextStatus && matches.length){
+    matches.forEach(s=>{s.status=nextStatus;s.academicResolution=value;});
+    save();
+  }
+};
+function studyoSecurCareerList(group){return studyosCareerList(group);}
+function studyoSecurNormalize(value){return studyosNormalizeSubjectName(value);}
+
+/* Migra estados ya registrados en Avance de carrera sin tocar materias ni datos de estudio. */
+try{
+  for(const record of (typeof careerAllRecords==='function'?careerAllRecords():[])){
+    if(!record?.name) continue;
+    const nextStatus=record.resolution==='Exonerado'?'Exonerada':record.resolution==='Examen salvado'?'Aprobada':null;
+    if(!nextStatus) continue;
+    const key=studyoSecurNormalize(record.name);
+    db.subjects.filter(s=>studyoSecurNormalize(s.name)===key).forEach(s=>{s.status=nextStatus;s.academicResolution=record.resolution;});
+  }
+}catch(error){console.warn('StudyOS: no se pudo sincronizar el historial académico',error);}
+
+function examSubjectLabel(exam){
+  const subject=subj(exam.subjectId);
+  return subject?.name || exam.subjectName || 'Materia no vinculada';
+}
+window.toggleExamNewSubject = function(){
+  const select=document.getElementById('examSubjectId');
+  const wrap=document.getElementById('examNewSubjectWrap');
+  if(wrap) wrap.classList.toggle('hidden',select?.value!=='__new__');
+};
+window.addExam = function(id=''){
+  const current=db.exams.find(x=>x.id===id);
+  const options=db.subjects.filter(s=>!isArchivedSubject(s)||s.id===current?.subjectId)
+    .map(s=>'<option value="'+esc(s.id)+'" '+(s.id===current?.subjectId?'selected':'')+'>'+esc(s.name)+'</option>').join('');
+  openModal(current?'Editar examen':'Agregar examen',`
+    <form onsubmit="saveExam(event,'${id}')">
+      <div class="formgrid">
+        <div class="field full"><label>Materia</label><select id="examSubjectId" name="subjectId" required onchange="toggleExamNewSubject()"><option value="">Elegir materia</option>${options}<option value="__new__">＋ Crear una materia nueva</option></select></div>
+        <div class="field full hidden" id="examNewSubjectWrap"><label>Nombre de la materia nueva</label><input name="newSubjectName" placeholder="Ej.: Derecho Tributario" /></div>
+        <div class="field full"><label>Nombre del examen</label><input name="title" required value="${esc(current?.title||'Examen')}" placeholder="Ej.: Examen de Macro I" /></div>
+        <div class="field"><label>Modalidad</label><select name="examType"><option ${current?.examType==='Reglamentado'?'selected':''}>Reglamentado</option><option ${current?.examType==='Libre'?'selected':''}>Libre</option><option ${current?.examType==='Recuperatorio'?'selected':''}>Recuperatorio</option></select></div>
+        <div class="field"><label>Período</label><input name="period" value="${esc(current?.period||'')}" placeholder="Ej.: Febrero 2027" /></div>
+        <div class="field"><label>Fecha</label><input name="date" type="date" required value="${esc(current?.date||today())}" /></div>
+        <div class="field"><label>Hora</label><input name="time" type="time" value="${esc(current?.time||'')}" /></div>
+        <div class="field"><label>Estado</label><select name="status"><option ${current?.status==='Pendiente'?'selected':''}>Pendiente</option><option ${current?.status==='Preparando'?'selected':''}>Preparando</option><option ${current?.status==='Aprobado'?'selected':''}>Aprobado</option><option ${current?.status==='Reprobado'?'selected':''}>Reprobado</option><option ${current?.status==='No presentado'?'selected':''}>No presentado</option></select></div>
+        <div class="field"><label>Nota (opcional)</label><input name="grade" type="number" min="0" max="12" step="0.5" value="${esc(current?.grade??'')}" /></div>
+        <div class="field full"><label>Notas</label><textarea name="notes" placeholder="Temas a preparar, observaciones…">${esc(current?.notes||'')}</textarea></div>
+      </div>
+      <div class="toolbar" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" type="submit">Guardar examen</button></div>
+    </form>`);
+  if(current) document.getElementById('examSubjectId').value=current.subjectId||'';
+  toggleExamNewSubject();
+};
+window.saveExam = function(event,id){
+  event.preventDefault();
+  const form=event.target, data=Object.fromEntries(new FormData(form));
+  let subjectId=data.subjectId;
+  if(subjectId==='__new__'){
+    const name=String(data.newSubjectName||'').trim();
+    if(!name){alert('Escribí el nombre de la materia nueva.');return;}
+    const existing=db.subjects.find(s=>studyoSecurNormalize(s.name)===studyoSecurNormalize(name));
+    if(existing) subjectId=existing.id;
+    else{
+      subjectId=uid();
+      db.subjects.push({id:subjectId,name,color:'#A889D8',teacher:'',semester:'',credits:'',target:'',status:'Cursando',notes:'Creada desde el módulo Exámenes.'});
+    }
+  }
+  if(!subjectId){alert('Elegí una materia o creá una nueva.');return;}
+  const exam={id:id||uid(),subjectId,title:String(data.title||'').trim(),examType:data.examType,period:String(data.period||'').trim(),date:data.date,time:data.time,status:data.status,grade:data.grade,notes:data.notes,updatedAt:new Date().toISOString()};
+  if(id){const index=db.exams.findIndex(x=>x.id===id);if(index>=0)db.exams[index]=exam;else db.exams.push(exam);}
+  else db.exams.push(exam);
+  closeModal();save();switchTab('exams');
+};
+window.deleteExam = function(id){
+  if(!confirm('¿Eliminar este examen?')) return;
+  db.exams=db.exams.filter(x=>x.id!==id);save();
+};
+window.renderExams = function(){
+  const all=db.exams.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const upcoming=all.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date>=today()&&!['Aprobado','Reprobado','No presentado'].includes(e.status));
+  const history=all.filter(e=>!upcoming.includes(e));
+  const row=e=>`<div class="item row between" style="gap:12px"><div style="min-width:0"><b>${esc(e.title)}</b><div class="smalltext">${esc(examSubjectLabel(e))} · ${fmtDate(e.date)} ${e.time? '· '+esc(e.time):''}</div><div class="smalltext">${esc(e.examType||'Reglamentado')} · ${esc(e.period||'Sin período')} · ${esc(e.status||'Pendiente')}${e.grade!==''&&e.grade!=null?' · Nota '+esc(e.grade):''}</div>${e.notes?'<div class="smalltext">'+esc(e.notes)+'</div>':''}</div><div class="toolbar"><button class="btn small" onclick="addExam('${e.id}')">Editar</button><button class="btn small danger" onclick="deleteExam('${e.id}')">Eliminar</button></div></div>`;
+  document.getElementById('exams').innerHTML=`
+    <div class="section-head" style="margin-top:0"><div><h2>Mis exámenes</h2><div class="smalltext">Registrá exámenes sin depender de los parciales ni de evaluaciones anteriores.</div></div><button class="btn primary" onclick="addExam()">＋ Agregar examen</button></div>
+    <div class="notice">Podés elegir cualquier materia que tengas cargada o crear una nueva directamente desde este formulario. No necesitás registrar un parcial primero.</div>
+    <div class="card" style="margin-top:14px"><h3>Próximos exámenes</h3>${upcoming.map(row).join('')||'<div class="empty">No tenés exámenes próximos. Agregá uno para empezar.</div>'}</div>
+    <div class="card" style="margin-top:14px"><h3>Historial</h3>${history.map(row).join('')||'<div class="empty">Los exámenes realizados o de materias finalizadas aparecerán acá.</div>'}</div>`;
+};
+const studyosBaseRenderHome = window.renderHome;
+window.renderHome = function(){
+  studyosBaseRenderHome();
+  const active=db.exams.filter(e=>!isArchivedSubject(subj(e.subjectId))&&e.date>=today()&&!['Aprobado','Reprobado','No presentado'].includes(e.status)).sort((a,b)=>a.date.localeCompare(b.date));
+  const card='<div class="card" style="margin-top:14px"><div class="section-head" style="margin:0 0 10px"><h2>Próximos exámenes</h2><button class="btn small" onclick="switchTab(\'exams\')">Ver todos</button></div>'+
+    (active.slice(0,4).map(e=>'<div class="item row between"><div><b>'+esc(e.title)+'</b><div class="smalltext">'+esc(examSubjectLabel(e))+' · '+fmtDate(e.date)+' · '+esc(e.period||'')+'</div></div><span class="tag">'+esc(e.status||'Pendiente')+'</span></div>').join('')||'<div class="empty">No hay exámenes próximos cargados.</div>')+'</div>';
+  document.getElementById('home')?.insertAdjacentHTML('beforeend',card);
+};
+const studyosBaseRenderCalendar = window.renderCalendar;
+window.renderCalendar = function(){
+  studyosBaseRenderCalendar();
+  const active=db.exams.filter(e=>!isArchivedSubject(subj(e.subjectId))).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const card='<div class="card" style="margin-top:14px"><h3>Exámenes registrados</h3>'+
+    (active.map(e=>'<div class="item row between"><div><b>'+esc(e.title)+'</b><div class="smalltext">'+esc(examSubjectLabel(e))+' · '+fmtDate(e.date)+' · '+esc(e.status||'Pendiente')+'</div></div><button class="btn small" onclick="switchTab(\'exams\')">Gestionar</button></div>').join('')||'<div class="empty">Todavía no hay exámenes registrados.</div>')+'</div>';
+  document.getElementById('calendar')?.insertAdjacentHTML('beforeend',card);
+};
+
+/* El historial de carrera conserva las materias exoneradas; los módulos de actividad las excluyen. */
+window.renderTab = function(tab){
+  if(tab==='exams') return renderExams();
+  return ({home:renderHome,subjects:renderSubjects,career:renderCareer,plan:renderPlan,cycles:renderCycles,timer:renderTimer,time:renderTime,errors:renderErrors,quizzes:renderQuizzes,stats:renderStats,calendar:renderCalendar,settings:renderSettings}[tab]||(()=>{}))();
+};
+titles.exams='Exámenes';
+save();
+renderAll();
 </script>
 </body></html>
